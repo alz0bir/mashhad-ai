@@ -1,22 +1,34 @@
 export default function HomePage() {
+  const mainStyle = { minHeight: "100vh", padding: "28px max(20px, calc((100vw - 1120px) / 2))", background: "radial-gradient(ellipse at 78% 8%, #1c2940 0, transparent 42%), #090d16", color: "#f5f7fb", fontFamily: "Arial, Tahoma, sans-serif", direction: "rtl" as const };
+  const linkStyle = { display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "14px 25px", borderRadius: 9, background: "#d8ad70", color: "#17130e", fontWeight: 800, textDecoration: "none" };
+  const muted = { color: "#a5afc1", lineHeight: 1.9 };
   return (
-    <main className="shell">
-      <nav className="nav">
-        <a className="brand" href="/">مَشهد<span>.</span></a>
-        <span className="nav-note">استوديو الإبداع بالذكاء الاصطناعي</span>
+    <main style={mainStyle}>
+      <nav style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #263144", paddingBottom: 22 }}>
+        <a href="/" style={{ color: "#f5f7fb", fontSize: 27, fontWeight: 800, textDecoration: "none" }}>مَشهد<span style={{ color: "#d8ad70" }}>.</span></a>
+        <span style={{ ...muted, fontSize: 13 }}>استوديو الإبداع بالذكاء الاصطناعي</span>
       </nav>
-      <section className="hero">
-        <p className="eyebrow">من الفكرة إلى المشهد</p>
-        <h1>فكرتك تستحق<br /><span>أن تُرى وتُسمع.</span></h1>
-        <p className="lead">مساحة إبداعية عربية تساعدك على تحويل أفكارك إلى محتوى بصري وصوتي، من التصور والسيناريو إلى الإنتاج والتسليم.</p>
-        <div className="actions"><a className="primary" href="/auth">ابدأ مشروعك</a><span className="status">نعمل على إطلاق المنصة</span></div>
+      <section style={{ padding: "clamp(65px, 10vw, 105px) 0 75px", maxWidth: 730 }}>
+        <p style={{ color: "#d8ad70", fontWeight: 700, letterSpacing: 1 }}>من الفكرة إلى المشهد</p>
+        <h1 style={{ fontSize: "clamp(42px, 7vw, 76px)", lineHeight: 1.2, margin: "18px 0" }}>فكرتك تستحق<br /><span style={{ color: "#d8ad70" }}>أن تُرى وتُسمع.</span></h1>
+        <p style={{ ...muted, fontSize: 19, maxWidth: 650 }}>مساحة إبداعية عربية تساعدك على تحويل أفكارك إلى محتوى بصري وصوتي، من التصور والسيناريو إلى الإنتاج والتسليم.</p>
+        <div style={{ display: "flex", alignItems: "center", gap: 22, flexWrap: "wrap", marginTop: 32 }}>
+          <a href="/auth" style={linkStyle}>ابدأ مشروعك</a>
+          <span style={{ ...muted, fontSize: 13 }}>نعمل على إطلاق المنصة</span>
+        </div>
       </section>
-      <section className="cards" aria-label="مراحل العمل">
-        <article><b>01</b><h2>اكتب فكرتك</h2><p>صف ما تتخيله بلغتك، دون الحاجة إلى خبرة في كتابة الأوامر.</p></article>
-        <article><b>02</b><h2>طوّر التصور</h2><p>نحوّل الفكرة إلى معالجة إبداعية ومشاهد وخطة إنتاج.</p></article>
-        <article><b>03</b><h2>أنتج وسلّم</h2><p>مسار إنتاج هجين يجمع الأتمتة والمراجعة البشرية.</p></article>
+      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+        {[
+          ["01", "اكتب فكرتك", "صف ما تتخيله بلغتك، دون الحاجة إلى خبرة في كتابة الأوامر."],
+          ["02", "طوّر التصور", "نحوّل الفكرة إلى معالجة إبداعية ومشاهد وخطة إنتاج."],
+          ["03", "أنتج وسلّم", "مسار إنتاج هجين يجمع الأتمتة والمراجعة البشرية."]
+        ].map(([number, title, description]) => (
+          <article key={number} style={{ background: "#111827", border: "1px solid #263144", borderRadius: 14, padding: 24 }}>
+            <b style={{ color: "#d8ad70" }}>{number}</b><h2 style={{ fontSize: 19 }}>{title}</h2><p style={muted}>{description}</p>
+          </article>
+        ))}
       </section>
-      <footer>مَشهد © {new Date().getFullYear()} — نسخة تأسيسية قيد التطوير</footer>
+      <footer style={{ borderTop: "1px solid #263144", marginTop: 55, paddingTop: 20, ...muted, fontSize: 13 }}>مَشهد © {new Date().getFullYear()} — نسخة تأسيسية قيد التطوير</footer>
     </main>
   );
 }
