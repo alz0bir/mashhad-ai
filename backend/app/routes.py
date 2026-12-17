@@ -3,8 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Membership, Project, User, Workspace
-from app.schemas import AuthResponse, LoginRequest, ProjectCreate, ProjectResponse, ProjectUpdate, RegisterRequest, UserResponse, WorkspaceResponse
+from app.models import Membership, ProductionOrder, Project, User, Workspace
+from app.schemas import AuthResponse, LoginRequest, ProductionOrderCreate, ProductionOrderResponse, ProductionOrderStatusUpdate, ProjectCreate, ProjectResponse, ProjectUpdate, RegisterRequest, UserResponse, WorkspaceResponse
 from app.security import create_access_token, hash_password, verify_password
 
 router = APIRouter()
@@ -96,3 +96,78 @@ def delete_project(workspace_id: str, project_id: str, user: User = Depends(get_
         raise HTTPException(status_code=404, detail="Project not found")
     db.delete(project)
     db.commit()
+
+ORDER_TRANSITIONS = {
+    "awaiting_review": {"approved", "rejected", "cancelled"},
+    "approved": {"queued", "cancelled"},
+    "queued": {"in_production", "cancelled"},
+    "in_production": {"quality_check", "cancelled"},
+    "quality_check": {"in_production", "ready"},
+    "ready": {"delivered"},
+    "delivered": set(),
+    "rejected": set(),
+    "cancelled": set(),
+}
+
+@router.post("/workspaces/{workspace_id}/production-orders", response_model=ProductionOrderResponse, status_code=201)
+def create_production_order(
+    workspace_id: str,
+    payload: ProductionOrderCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ProductionOrderResponse:
+    require_workspace_membership(user, workspace_id, db)
+    if payload.project_id:
+        project = db.scalar(select(Project).where(Project.id == payload.project_id, Project.workspace_id == workspace_id))
+        if project is None:
+            raise HTTPException(status_code=404, detail="Project not found")
+    order = ProductionOrder(
+        workspace_id=workspace_id,
+        project_id=payload.project_id,
+        service_type=payload.service_type,
+        service_name=payload.service_name,
+        brief=payload.brief,
+        customer_notes=payload.customer_notes,
+        status="awaiting_review" if payload.service_type == "custom" else "queued",
+    )
+    db.add(order)
+    db.commit()
+    db.refresh(order)
+    return ProductionOrderResponse.model_validate(order)
+
+@router.get("/workspaces/{workspace_id}/production-orders", response_model=list[ProductionOrderResponse])
+def list_production_orders(
+    workspace_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[ProductionOrderResponse]:
+    require_workspace_membership(user, workspace_id, db)
+    orders = db.scalars(
+        select(ProductionOrder)
+        .where(ProductionOrder.workspace_id == workspace_id)
+        .order_by(ProductionOrder.created_at.desc())
+    ).all()
+    return [ProductionOrderResponse.model_validate(order) for order in orders]
+
+@router.patch("/workspaces/{workspace_id}/production-orders/{order_id}", response_model=ProductionOrderResponse)
+def update_production_order_status(
+    workspace_id: str,
+    order_id: str,
+    payload: ProductionOrderStatusUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ProductionOrderResponse:
+    require_workspace_membership(user, workspace_id, db, edit=True)
+    order = db.scalar(select(ProductionOrder).where(
+        ProductionOrder.id == order_id,
+        ProductionOrder.workspace_id == workspace_id,
+    ))
+    if order is None:
+        raise HTTPException(status_code=404, detail="Production order not found")
+    allowed = ORDER_TRANSITIONS.get(order.status, set())
+    if payload.status not in allowed:
+        raise HTTPException(status_code=409, detail=f"Invalid order transition: {order.status} -> {payload.status}")
+    order.status = payload.status
+    db.commit()
+    db.refresh(order)
+    return ProductionOrderResponse.model_validate(order)
