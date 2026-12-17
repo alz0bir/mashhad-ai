@@ -1,24 +1,38 @@
 # Architecture decisions
 
 ## Product direction
-Mashhad is an Arabic-first creative studio for individuals, stores, companies and creators. It will support automated ready-made services and human-reviewed custom work.
 
-## Runtime topology
-- Next.js frontend.
+Mashhad is an Arabic-first creative studio for individuals, stores, companies and creators. Ready-made services should become automated; customized services may include human review.
+
+## Current runtime topology
+
+- Next.js frontend with Arabic RTL UI.
+- Next.js route handlers as a same-origin backend-for-frontend layer.
 - FastAPI application API.
-- PostgreSQL system of record.
-- Redis-compatible queue/cache.
-- Independent background worker process.
-- Private object-storage abstraction for customer assets.
-- Provider adapters for local and optional hosted AI/media engines.
+- PostgreSQL system of record with Alembic migrations.
+- Redis-compatible service reserved for queue/cache.
+- Independent worker container scaffold.
+- Future private object storage for customer assets.
+- Future provider adapters for local and optional hosted AI/media engines.
 
-## Non-negotiable boundaries
-1. Tenant isolation is enforced server-side at every data access boundary.
-2. Provider credentials remain server-side.
-3. Long-running generation runs asynchronously and records durable state.
-4. Job execution and credit accounting must be idempotent.
-5. Provider-specific code stays behind a common adapter contract.
-6. Customer assets are private by default.
+## Implemented domain model
 
-## Current implementation status
-This repository contains a foundation skeleton and basic API process-health tests. Authentication, persistence, migrations, tenant enforcement, queue consumption, generation providers, billing and production observability are not yet implemented.
+- User
+- Workspace
+- Membership (owner role at registration)
+- Project
+
+Every project belongs to a workspace. The API verifies the authenticated user's membership before listing or creating projects in that workspace.
+
+## Security boundaries
+
+1. Tenant membership is checked server-side at every current workspace/project route.
+2. Passwords are hashed using Argon2 through pwdlib.
+3. API access tokens are signed JWTs with issuer and expiry claims.
+4. The browser receives the session token only as an HttpOnly, SameSite=Lax cookie through the Next.js BFF.
+5. Provider credentials remain server-side.
+6. Customer assets must be private by default.
+
+## Known production gaps
+
+Email verification, password recovery, rate limiting, refresh/revocation, MFA, audit trails, PostgreSQL integration tests, durable job execution, object storage, AI/media providers, billing, monitoring and production deployment are not yet implemented.
