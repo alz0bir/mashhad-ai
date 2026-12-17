@@ -48,3 +48,9 @@ def test_tenant_isolation_for_projects():
     foreign = client.get(f"/workspaces/{workspace_a}/projects", headers={"Authorization": f"Bearer {token_b}"})
     assert foreign.status_code == 404
     assert client.get(f"/workspaces/{workspace_b}/projects", headers={"Authorization": f"Bearer {token_b}"}).json() == []
+
+def test_postgres_url_normalization():
+    from app.database import normalize_database_url
+    assert normalize_database_url("postgres://user:pass@host/db") == "postgresql+psycopg://user:pass@host/db"
+    assert normalize_database_url("postgresql://user:pass@host/db") == "postgresql+psycopg://user:pass@host/db"
+    assert normalize_database_url("sqlite:///./test.db") == "sqlite:///./test.db"
