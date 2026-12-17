@@ -7,7 +7,11 @@ creates then rolls back representative tenant records.
 from __future__ import annotations
 
 import os
+import sys
 import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from alembic import command
 from alembic.config import Config
