@@ -79,3 +79,31 @@ class ProjectResponse(BaseModel):
     status: str
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
+class ProductionOrderCreate(BaseModel):
+    service_type: Literal["ready", "custom"]
+    service_name: str = Field(min_length=2, max_length=160)
+    brief: str = Field(min_length=5, max_length=12000)
+    project_id: str | None = None
+    customer_notes: str = Field(default="", max_length=4000)
+
+    @field_validator("service_name", "brief", "customer_notes")
+    @classmethod
+    def trim_text(cls, value: str) -> str:
+        return value.strip()
+
+class ProductionOrderStatusUpdate(BaseModel):
+    status: Literal["awaiting_review", "approved", "queued", "in_production", "quality_check", "ready", "delivered", "rejected", "cancelled"]
+
+class ProductionOrderResponse(BaseModel):
+    id: str
+    workspace_id: str
+    project_id: str | None
+    service_type: str
+    service_name: str
+    brief: str
+    status: str
+    customer_notes: str
+    created_at: datetime
+    updated_at: datetime
+    model_config = ConfigDict(from_attributes=True)
