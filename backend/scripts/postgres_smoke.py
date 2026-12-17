@@ -33,7 +33,7 @@ config.set_main_option("sqlalchemy.url", normalize_database_url(database_url).re
 command.upgrade(config, "head")
 
 engine = create_engine(normalize_database_url(database_url), pool_pre_ping=True)
-required_tables = {"users", "workspaces", "memberships", "projects", "alembic_version"}
+required_tables = {"users", "workspaces", "memberships", "projects", "production_orders", "alembic_version"}
 missing = required_tables - set(inspect(engine).get_table_names())
 if missing:
     raise SystemExit(f"PostgreSQL migration is missing tables: {sorted(missing)}")
