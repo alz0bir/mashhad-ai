@@ -141,3 +141,38 @@ def test_production_orders_are_isolated_between_workspaces():
     assert len(own.json()) == 1
     assert foreign.status_code == 404
     assert other_workspace.json() == []
+
+
+# Production configuration must never silently fall back to local SQLite.
+def test_production_requires_postgres_and_direct_migration_url(monkeypatch):
+    from app.config import settings, validate_production_settings
+
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "jwt_secret_key", "x" * 48)
+    monkeypatch.setattr(settings, "database_url", "postgresql://app:secret@ep-example-pooler.region.aws.neon.tech/appdb?sslmode=require")
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", "postgresql://app:secret@ep-example.region.aws.neon.tech/appdb?sslmode=require")
+    validate_production_settings()
+
+
+def test_production_rejects_sqlite_database(monkeypatch):
+    import pytest
+    from app.config import settings, validate_production_settings
+
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "jwt_secret_key", "x" * 48)
+    monkeypatch.setattr(settings, "database_url", "sqlite:///./mashhad_dev.db")
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", "postgresql://app:secret@ep-example.region.aws.neon.tech/appdb")
+    with pytest.raises(RuntimeError, match="DATABASE_URL must be a PostgreSQL"):
+        validate_production_settings()
+
+
+def test_production_rejects_pooled_migration_url(monkeypatch):
+    import pytest
+    from app.config import settings, validate_production_settings
+
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "jwt_secret_key", "x" * 48)
+    monkeypatch.setattr(settings, "database_url", "postgresql://app:secret@ep-example-pooler.region.aws.neon.tech/appdb")
+    monkeypatch.setenv("MIGRATION_DATABASE_URL", "postgresql://app:secret@ep-example-pooler.region.aws.neon.tech/appdb")
+    with pytest.raises(RuntimeError, match="direct \(non-pooler\) endpoint"):
+        validate_production_settings()
