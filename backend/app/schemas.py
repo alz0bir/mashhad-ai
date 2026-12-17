@@ -1,5 +1,6 @@
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 class RegisterRequest(BaseModel):
     email: EmailStr
@@ -31,6 +32,17 @@ class AuthResponse(BaseModel):
 class ProjectCreate(BaseModel):
     title: str = Field(min_length=2, max_length=180)
     brief: str = Field(default="", max_length=10000)
+
+class ProjectUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=180)
+    brief: str | None = Field(default=None, max_length=10000)
+    status: Literal["draft", "planning", "production", "review", "completed", "archived"] | None = None
+
+    @model_validator(mode="after")
+    def require_change(self):
+        if not self.model_fields_set:
+            raise ValueError("At least one project field must be provided")
+        return self
 
 class ProjectResponse(BaseModel):
     id: str
