@@ -4,6 +4,10 @@ import { FormEvent, useEffect, useState } from "react";
 
 type Workspace = { id: string; name: string; role: string };
 type Project = { id: string; title: string; brief: string; status: string; created_at: string };
+const STATUS_LABELS: Record<string, string> = {
+  draft: "مسودة", planning: "تخطيط", production: "قيد الإنتاج",
+  review: "مراجعة", completed: "مكتمل", archived: "مؤرشف"
+};
 
 export default function DashboardPage() {
   const [user, setUser] = useState<{ full_name: string; email: string } | null>(null);
@@ -14,9 +18,10 @@ export default function DashboardPage() {
   const [brief, setBrief] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [actionId, setActionId] = useState("");
 
   async function loadProjects(id: string) {
-    const response = await fetch(`/api/workspaces/${id}/projects`, { cache: "no-store" });
+    const response = await fetch(`/api/workspaces/${encodeURIComponent(id)}/projects`, { cache: "no-store" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "تعذر تحميل المشاريع");
     setProjects(data);
@@ -34,6 +39,7 @@ export default function DashboardPage() {
           window.location.assign("/auth");
           return;
         }
+        if (!meResponse.ok || !workspacesResponse.ok) throw new Error("تعذر التحقق من حسابك");
         const me = await meResponse.json();
         const spaces = await workspacesResponse.json();
         if (!active) return;
@@ -57,7 +63,7 @@ export default function DashboardPage() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`/api/workspaces/${workspaceId}/projects`, {
+      const response = await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/projects`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, brief })
@@ -71,6 +77,41 @@ export default function DashboardPage() {
       setError(err instanceof Error ? err.message : "حدث خطأ");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function updateStatus(project: Project, status: string) {
+    setActionId(project.id);
+    setError("");
+    try {
+      const response = await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/projects/${encodeURIComponent(project.id)}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "تعذر تحديث حالة المشروع");
+      setProjects(current => current.map(item => item.id === project.id ? data : item));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "حدث خطأ");
+    } finally {
+      setActionId("");
+    }
+  }
+
+  async function deleteProject(project: Project) {
+    if (!window.confirm(`هل تريد حذف مشروع «${project.title}» نهائياً؟`)) return;
+    setActionId(project.id);
+    setError("");
+    try {
+      const response = await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/projects/${encodeURIComponent(project.id)}`, { method: "DELETE" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail || "تعذر حذف المشروع");
+      }
+      setProjects(current => current.filter(item => item.id !== project.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "حدث خطأ");
+    } finally {
+      setActionId("");
     }
   }
 
@@ -100,9 +141,20 @@ export default function DashboardPage() {
         </form>
         <section className="project-list">
           <div className="list-heading"><h2>مشاريعي</h2><span>{projects.length} مشروع</span></div>
-          {workspaces.length > 1 && <select value={workspaceId} onChange={async e => { setWorkspaceId(e.target.value); await loadProjects(e.target.value); }} aria-label="مساحة العمل">{workspaces.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select>}
+          {workspaces.length > 1 && <select value={workspaceId} onChange={async e => { const id = e.target.value; setWorkspaceId(id); try { await loadProjects(id); } catch (err) { setError(err instanceof Error ? err.message : "تعذر تحميل المشاريع"); } }} aria-label="مساحة العمل">{workspaces.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select>}
           {projects.length === 0 ? <div className="empty-state"><b>لا توجد مشاريع بعد</b><p>أنشئ مشروعك الأول من النموذج.</p></div> : projects.map(project => (
-            <article className="project-card" key={project.id}><div><h3>{project.title}</h3><p>{project.brief || "لا يوجد وصف مضاف بعد."}</p></div><span className="project-status">مسودة</span></article>
+            <article className="project-card" key={project.id}>
+              <div className="project-main"><h3>{project.title}</h3><p>{project.brief || "لا يوجد وصف مضاف بعد."}</p>
+                <div className="project-controls">
+                  <label className="status-control">حالة المشروع
+                    <select value={project.status} disabled={actionId === project.id} onChange={e => updateStatus(project, e.target.value)}>
+                      {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                  <button className="danger-button" disabled={actionId === project.id} onClick={() => deleteProject(project)}>حذف</button>
+                </div>
+              </div>
+            </article>
           ))}
         </section>
       </section>
