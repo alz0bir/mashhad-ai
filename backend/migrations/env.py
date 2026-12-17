@@ -8,10 +8,14 @@ from app import models  # noqa: F401
 
 config = context.config
 
-# Use Neon direct (non-pooler) endpoint for schema migrations.
+# Use Neon's direct (non-pooler) endpoint for schema migrations.
 # The application itself uses DATABASE_URL, which may use Neon's pooler.
-migration_url = os.getenv("MIGRATION_DATABASE_URL") or settings.database_url
-database_url = normalize_database_url(migration_url)
+migration_url = os.getenv("MIGRATION_DATABASE_URL")
+if settings.app_env.lower() == "production" and not migration_url:
+    raise RuntimeError("MIGRATION_DATABASE_URL is required in production; configure Neon's direct endpoint in Render")
+if migration_url and "-pooler" in ((migration_url.split("@", 1)[-1].split("/", 1)[0]).split(":", 1)[0]):
+    raise RuntimeError("MIGRATION_DATABASE_URL must use Neon's direct (non-pooler) endpoint")
+database_url = normalize_database_url(migration_url or settings.database_url)
 config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
