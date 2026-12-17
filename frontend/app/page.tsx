@@ -9,7 +9,7 @@ export default function HomePage() {
         <p className="eyebrow">من الفكرة إلى المشهد</p>
         <h1>فكرتك تستحق<br /><span>أن تُرى وتُسمع.</span></h1>
         <p className="lead">مساحة إبداعية عربية تساعدك على تحويل أفكارك إلى محتوى بصري وصوتي، من التصور والسيناريو إلى الإنتاج والتسليم.</p>
-        <div className="actions"><a className="primary" href="mailto:hello@mashhad.ai">ابدأ مشروعك</a><span className="status">نعمل على إطلاق المنصة</span></div>
+        <div className="actions"><a className="primary" href="/auth">ابدأ مشروعك</a><span className="status">نعمل على إطلاق المنصة</span></div>
       </section>
       <section className="cards" aria-label="مراحل العمل">
         <article><b>01</b><h2>اكتب فكرتك</h2><p>صف ما تتخيله بلغتك، دون الحاجة إلى خبرة في كتابة الأوامر.</p></article>
