@@ -12,6 +12,7 @@
 - إنشاء المشاريع وحفظ موجز الفكرة.
 - عزل الوصول للمشاريع حسب عضوية مساحة العمل.
 - PostgreSQL عبر SQLAlchemy وAlembic migrations.
+- اختبار CI على PostgreSQL حقيقي: تشغيل الترحيلات وفحص عزل مساحات العمل.
 - Docker Compose وGitHub Actions.
 
 **غير المنفذ بعد**
@@ -27,30 +28,31 @@
 
 ## بنية المستودع
 
-- `frontend/`: Next.js، الواجهة العربية وواجهات BFF التي تحفظ رمز الدخول في Cookie.
-- `backend/`: FastAPI، المصادقة، مساحات العمل والمشاريع.
-- `backend/migrations/`: ترحيلات PostgreSQL بواسطة Alembic.
-- `workers/`: نقطة بداية لخدمة المهام الخلفية؛ مستهلك الطابور الفعلي لم يكتمل.
-- `docs/`: التوثيق والقرارات.
-- `.github/workflows/`: فحوصات التكامل المستمر.
-- `render.yaml`: مسودة بنية النشر، ولم يتم تطبيقها على Render.
+- frontend/: Next.js، الواجهة العربية وواجهات BFF التي تحفظ رمز الدخول في Cookie.
+- backend/: FastAPI، المصادقة، مساحات العمل والمشاريع.
+- backend/migrations/: ترحيلات PostgreSQL بواسطة Alembic.
+- backend/scripts/postgres_smoke.py: فحص PostgreSQL حقيقي للترحيلات وعزل المستأجرين.
+- workers/: نقطة بداية لخدمة المهام الخلفية؛ مستهلك الطابور الفعلي لم يكتمل.
+- docs/: التوثيق والقرارات.
+- .github/workflows/: فحوصات التكامل المستمر.
+- render.yaml: مسودة بنية النشر، ولم يتم تطبيقها على Render.
 
 ## التشغيل المحلي
 
-1. انسخ `.env.example` إلى `.env`.
-2. شغّل `docker compose up --build`.
-3. افتح `http://localhost:3000`.
-4. افتح `http://localhost:8000/docs` لفحص API.
+1. انسخ .env.example إلى .env.
+2. شغّل docker compose up --build.
+3. افتح http://localhost:3000.
+4. افتح http://localhost:8000/docs لفحص API.
 
 يتولى حاوي API تشغيل ترحيلات Alembic قبل تشغيل الخادم.
 
 ## الاختبارات
 
-```bash
-cd backend
-python -m pip install -r requirements.txt
-pytest -q
-```
+من مجلد backend شغّل:
+- python -m pip install -r requirements.txt
+- pytest -q
+
+يتضمن GitHub Actions خدمة PostgreSQL 16 مؤقتة لتشغيل backend/scripts/postgres_smoke.py بعد اختبارات الوحدة. يستخدم الاختبار قاعدة CI قابلة للإتلاف فقط، ويُجري rollback للبيانات التجريبية.
 
 ## مبادئ الأمان
 
@@ -58,7 +60,7 @@ pytest -q
 - لا تضع أسراراً أو بيانات عملاء في Git.
 - الوصول لمساحات العمل والمشاريع يتحقق من عضوية المستخدم في الخادم.
 - جلسة الويب تحفظ رمز الدخول في Cookie من نوع HttpOnly وSameSite=Lax.
-- يجب إكمال التحقق من البريد، وتحديد معدل المحاولات، واستعادة كلمة المرور، واختبارات PostgreSQL المعزولة قبل الإطلاق التجاري.
+- يجب إكمال التحقق من البريد، وتحديد معدل المحاولات، واستعادة كلمة المرور، ومراجعة أمنية مستقلة قبل الإطلاق التجاري.
 
 ## مراحل البناء التالية
 
