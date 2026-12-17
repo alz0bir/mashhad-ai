@@ -8,18 +8,11 @@ services:
     envVars:
       - key: APP_ENV
         value: production
-      - key: CORS_ORIGINS
-        sync: false
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
         fromDatabase:
           name: mashhad-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          name: mashhad-redis
-          type: keyvalue
           property: connectionString
   - type: web
     name: mashhad-frontend
@@ -28,22 +21,10 @@ services:
     dockerfilePath: ./Dockerfile
     envVars:
       - key: API_INTERNAL_URL
-        sync: false
-  - type: worker
-    name: mashhad-worker
-    runtime: docker
-    rootDir: workers
-    dockerfilePath: ./Dockerfile
-    envVars:
-      - key: REDIS_URL
         fromService:
-          name: mashhad-redis
-          type: keyvalue
-          property: connectionString
-  - type: keyvalue
-    name: mashhad-redis
-    plan: starter
-    ipAllowList: []
+          name: mashhad-api
+          type: web
+          property: hostport
 databases:
   - name: mashhad-db
     plan: basic-256mb
