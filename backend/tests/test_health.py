@@ -10,7 +10,7 @@ def test_health_returns_ok():
     assert response.json() == {"status": "ok", "service": "api"}
 
 
-def test_ready_is_explicitly_process_only():
+def test_ready_checks_database_connectivity():
     response = client.get("/ready")
     assert response.status_code == 200
-    assert response.json()["checks"] == "process-only"
+    assert response.json() == {"status": "ready", "checks": "database"}
