@@ -95,3 +95,49 @@ def test_postgres_url_normalization():
     assert normalize_database_url("postgres://user:pass@host/db") == "postgresql+psycopg://user:pass@host/db"
     assert normalize_database_url("postgresql://user:pass@host/db") == "postgresql+psycopg://user:pass@host/db"
     assert normalize_database_url("sqlite:///./test.db") == "sqlite:///./test.db"
+
+
+def test_custom_production_order_requires_review_and_follows_lifecycle():
+    owner = register("order-owner@example.com").json()
+    workspace_id = owner["workspaces"][0]["id"]
+    headers = auth(owner["access_token"])
+    created = client.post(
+        f"/workspaces/{workspace_id}/production-orders",
+        json={"service_type": "custom", "service_name": "حملة إعلانية مخصصة", "brief": "إعلان لافتتاح متجر جديد"},
+        headers=headers,
+    )
+    assert created.status_code == 201
+    order = created.json()
+    assert order["status"] == "awaiting_review"
+    approved = client.patch(
+        f"/workspaces/{workspace_id}/production-orders/{order['id']}",
+        json={"status": "approved"},
+        headers=headers,
+    )
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "approved"
+    invalid = client.patch(
+        f"/workspaces/{workspace_id}/production-orders/{order['id']}",
+        json={"status": "delivered"},
+        headers=headers,
+    )
+    assert invalid.status_code == 409
+
+def test_production_orders_are_isolated_between_workspaces():
+    first = register("order-tenant-a@example.com").json()
+    second = register("order-tenant-b@example.com").json()
+    workspace_a = first["workspaces"][0]["id"]
+    workspace_b = second["workspaces"][0]["id"]
+    created = client.post(
+        f"/workspaces/{workspace_a}/production-orders",
+        json={"service_type": "ready", "service_name": "فيديو قصير", "brief": "فيديو منتج مدته 15 ثانية"},
+        headers=auth(first["access_token"]),
+    )
+    assert created.status_code == 201
+    assert created.json()["status"] == "queued"
+    own = client.get(f"/workspaces/{workspace_a}/production-orders", headers=auth(first["access_token"]))
+    foreign = client.get(f"/workspaces/{workspace_a}/production-orders", headers=auth(second["access_token"]))
+    other_workspace = client.get(f"/workspaces/{workspace_b}/production-orders", headers=auth(second["access_token"]))
+    assert len(own.json()) == 1
+    assert foreign.status_code == 404
+    assert other_workspace.json() == []
