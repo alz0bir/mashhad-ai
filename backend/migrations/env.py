@@ -1,7 +1,10 @@
 import os
 from logging.config import fileConfig
+from urllib.parse import urlsplit
+
 from alembic import context
 from sqlalchemy import engine_from_config, pool
+
 from app.config import settings
 from app.database import Base, normalize_database_url
 from app import models  # noqa: F401
@@ -13,7 +16,7 @@ config = context.config
 migration_url = os.getenv("MIGRATION_DATABASE_URL")
 if settings.app_env.lower() == "production" and not migration_url:
     raise RuntimeError("MIGRATION_DATABASE_URL is required in production; configure Neon's direct endpoint in Render")
-if migration_url and "-pooler" in ((migration_url.split("@", 1)[-1].split("/", 1)[0]).split(":", 1)[0]):
+if migration_url and "-pooler" in (urlsplit(migration_url).hostname or ""):
     raise RuntimeError("MIGRATION_DATABASE_URL must use Neon's direct (non-pooler) endpoint")
 database_url = normalize_database_url(migration_url or settings.database_url)
 config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
