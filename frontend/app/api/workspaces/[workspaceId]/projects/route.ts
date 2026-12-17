@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const API = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+const API_RAW = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+const API = API_RAW.startsWith("http://") || API_RAW.startsWith("https://") ? API_RAW : `http://${API_RAW}`;
 const COOKIE = "mashhad_session";
 
 async function proxy(request: NextRequest, context: { params: { workspaceId: string } }, method: "GET" | "POST") {
