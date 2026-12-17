@@ -1,6 +1,8 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 from app.config import settings, validate_production_settings
+from app.database import engine
 from app.routes import router
 
 validate_production_settings()
@@ -20,4 +22,9 @@ async def health() -> dict[str, str]:
 
 @app.get("/ready", tags=["operations"])
 async def ready() -> dict[str, str]:
-    return {"status": "ready", "checks": "process-only"}
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception:
+        raise HTTPException(status_code=503, detail="Database connection is not ready")
+    return {"status": "ready", "checks": "database"}
