@@ -1,3 +1,4 @@
+import os
 from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
@@ -6,7 +7,11 @@ from app.database import Base, normalize_database_url
 from app import models  # noqa: F401
 
 config = context.config
-database_url = normalize_database_url(settings.database_url)
+
+# Use Neon direct (non-pooler) endpoint for schema migrations.
+# The application itself uses DATABASE_URL, which may use Neon's pooler.
+migration_url = os.getenv("MIGRATION_DATABASE_URL") or settings.database_url
+database_url = normalize_database_url(migration_url)
 config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
