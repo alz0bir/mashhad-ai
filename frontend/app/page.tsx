@@ -1,3 +1,6 @@
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default function HomePage() {
   const mainStyle = { minHeight: "100vh", padding: "28px max(20px, calc((100vw - 1120px) / 2))", background: "radial-gradient(ellipse at 78% 8%, #1c2940 0, transparent 42%), #090d16", color: "#f5f7fb", fontFamily: "Arial, Tahoma, sans-serif", direction: "rtl" as const };
   const linkStyle = { display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "14px 25px", borderRadius: 9, background: "#d8ad70", color: "#17130e", fontWeight: 800, textDecoration: "none" };
